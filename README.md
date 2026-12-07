@@ -1,1 +1,3 @@
-# vigil-sample-bad: a deliberately weak repository for testing the platform's GitHub checks
+# vigil-sample-bad
+
+Updated through a pull request merged without review.
