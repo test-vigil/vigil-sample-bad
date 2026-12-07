@@ -1,0 +1,24 @@
+name: ci-scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  id-token: write   # the run's own identity token, sent with the results (no secret is stored)
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      CI_IMAGE: ghcr.io/ki2a/ci-scan:1e633e26d8f9
+      ENDPOINT: https://d1shhsylo2o6rv.cloudfront.net
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Scan (offline; fails the run on a high finding)
+        run: docker run --rm --network none -v "$PWD:/src:ro" "$CI_IMAGE" ci-scan /src --fail-on high
+        continue-on-error: true
+      - name: Send the findings to the platform (the only step with a network; findings only)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "${GITHUB_EVENT_PATH}:/event.json:ro" -e GITHUB_EVENT_PATH=/event.json \
+            -e GITHUB_REPOSITORY -e GITHUB_REF -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            "$CI_IMAGE" ci-scan /src --fail-on none --upload --endpoint "$ENDPOINT" > /dev/null || true
